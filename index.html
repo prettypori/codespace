@@ -1,0 +1,142 @@
+<!doctype html>
+
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Codespace</title>
+  <style>
+    body{
+      font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial;
+      margin:0;background:linear-gradient(135deg,#1f2937,#0f172a);
+      color:#f1f5f9;animation:fadeIn 1.5s ease-in-out;
+    }
+    header{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:15px 25px;background:rgba(0,0,0,0.4);
+      box-shadow:0 2px 12px rgba(0,0,0,0.5);
+    }
+    header img{height:40px;border-radius:8px;}
+    header h1{font-size:1.5rem;margin:0;}
+    .wrap{
+      max-width:900px;margin:20px auto;background:#1e293b;padding:20px;
+      border-radius:10px;box-shadow:0 6px 30px rgba(0,0,0,0.4);
+      animation:slideUp 1s ease-out;
+    }
+    label{display:block;margin-bottom:8px;font-weight:600;}
+    input[type=text]{width:100%;padding:10px;border:1px solid #334155;border-radius:6px;background:#0f172a;color:#f1f5f9;}
+    button{
+      margin-top:10px;padding:10px 14px;border-radius:6px;border:none;
+      background:#3b82f6;color:white;cursor:pointer;transition:0.3s;
+    }
+    button:hover{background:#2563eb;transform:scale(1.05);}
+    .hint{margin-top:10px;color:#cbd5e1;font-size:14px;}
+    iframe{width:100%;height:500px;border:none;margin-top:14px;border-radius:6px;}
+    pre{background:#0f172a;color:#f8fafc;padding:12px;border-radius:6px;overflow:auto;}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;}
+    @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+    @keyframes slideUp{from{transform:translateY(30px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+    footer{text-align:center;padding:15px;color:#94a3b8;font-size:14px;}
+  </style>
+</head>
+<body>
+  <header>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <img src="logo.png" alt="CodeVibe Logo">
+      <h1>Codespace</h1>
+    </div>
+    <div>@prettypori | Telegram</div>
+  </header>  <div class="wrap">
+    <label for="url">HTML file URL</label>
+    <input id="url" type="text" placeholder="Paste raw HTML file URL"><div class="actions">
+  <button id="load">Load (Client)</button>
+  <button id="proxyLoad">Load via Proxy</button>
+  <button id="downloadHTML">Download HTML</button>
+  <button id="downloadPreview">Download Preview as PNG</button>
+  <button id="shareSite">Share Site</button>
+</div>
+
+<p class="hint">Tip: For GitHub HTML files, use the RAW link.</p>
+<div id="status" class="hint"></div>
+
+<iframe id="viewer" sandbox="allow-forms allow-same-origin allow-scripts"></iframe>
+<h3>Raw HTML</h3>
+<pre id="raw">-- not loaded --</pre>
+
+  </div>  <footer>
+    © 2025 Codespace | Developed by @prettypori | Telegram
+  </footer>  <script>
+    const loadBtn = document.getElementById('load');
+    const proxyBtn = document.getElementById('proxyLoad');
+    const dlBtn = document.getElementById('downloadHTML');
+    const dlPreviewBtn = document.getElementById('downloadPreview');
+    const shareBtn = document.getElementById('shareSite');
+    const urlInput = document.getElementById('url');
+    const viewer = document.getElementById('viewer');
+    const raw = document.getElementById('raw');
+    const status = document.getElementById('status');
+    let lastHTML = '';
+
+    async function clientLoad() {
+      const url = urlInput.value.trim();
+      if (!url) return alert('URL দিন');
+      status.textContent = 'Loading...';
+      try {
+        const r = await fetch(url);
+        const html = await r.text();
+        lastHTML = html;
+        raw.textContent = html;
+        const blob = new Blob([html], {type: 'text/html'});
+        viewer.src = URL.createObjectURL(blob);
+        status.textContent = 'Loaded via client.';
+      } catch (e) {
+        status.textContent = 'Error: ' + e.message;
+      }
+    }
+
+    async function proxyLoad() {
+      const url = urlInput.value.trim();
+      if (!url) return alert('URL দিন');
+      const proxyUrl = window.location.origin + '/fetch?url=' + encodeURIComponent(url);
+      status.textContent = 'Loading via proxy...';
+      try {
+        const r = await fetch(proxyUrl);
+        const html = await r.text();
+        lastHTML = html;
+        raw.textContent = html;
+        const blob = new Blob([html], {type: 'text/html'});
+        viewer.src = URL.createObjectURL(blob);
+        status.textContent = 'Loaded via proxy.';
+      } catch (e) {
+        status.textContent = 'Proxy Error: ' + e.message;
+      }
+    }
+
+    function downloadHTML() {
+      if (!lastHTML) return alert('No HTML loaded');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([lastHTML], {type:'text/html'}));
+      a.download = 'file.html';
+      a.click();
+    }
+
+    function downloadPreview() {
+      html2canvas(viewer.contentDocument.body).then(canvas => {
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = 'preview.png';
+        a.click();
+      });
+    }
+
+    function shareSite() {
+      navigator.share ? navigator.share({title:'CodeVibe Viewer',url:window.location.href}) : alert('Share not supported');
+    }
+
+    loadBtn.onclick = clientLoad;
+    proxyBtn.onclick = proxyLoad;
+    dlBtn.onclick = downloadHTML;
+    dlPreviewBtn.onclick = downloadPreview;
+    shareBtn.onclick = shareSite;
+  </script>  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script></body>
+</html>
